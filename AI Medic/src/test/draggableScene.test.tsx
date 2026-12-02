@@ -23,10 +23,13 @@ const renderScene = () => {
       <div>3D</div>
     </DraggableScene>,
   );
+  const scene = container.querySelector<HTMLElement>("[data-draggable-scene]");
+  const moving = container.querySelector<HTMLElement>(".will-change-transform");
+  if (!scene || !moving) throw new Error("Scene did not mount");
   return {
     handle: screen.getByRole("button"),
-    scene: container.querySelector<HTMLElement>("[data-draggable-scene]")!,
-    moving: container.querySelector<HTMLElement>(".will-change-transform")!,
+    scene,
+    moving,
   };
 };
 

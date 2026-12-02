@@ -423,11 +423,32 @@ function Bottle({ reducedMotion }: SceneProps) {
 }
 
 function Person({ position, color = C.ice, scale = 1 }: { position: [number, number, number]; color?: string; scale?: number }) {
+  const head = useMemo(() => {
+    const geometry = new THREE.SphereGeometry(0.38, 40, 32);
+    const points = geometry.attributes.position;
+    for (let i = 0; i < points.count; i += 1) {
+      const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
+      // Sculpted clinical mannequin: narrower jaw, rounded cranium and cheek plane.
+      const jaw = y < 0 ? 0.72 + (y + 0.38) * 0.6 : 0.97;
+      points.setXYZ(i, x * jaw, y * 1.28, z * (z > 0 ? 0.83 : 0.95));
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+  }, []);
+  const shoulders = useMemo(() => new THREE.LatheGeometry([
+    new THREE.Vector2(0.42, -0.6), new THREE.Vector2(0.62, -0.55),
+    new THREE.Vector2(0.64, -0.42), new THREE.Vector2(0.58, -0.2),
+    new THREE.Vector2(0.36, 0.02), new THREE.Vector2(0.16, 0.12),
+  ], 48), []);
+  useEffect(() => () => { head.dispose(); shoulders.dispose(); }, [head, shoulders]);
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, 0.58, 0]}><sphereGeometry args={[0.3, 32, 32]} /><Material color={color} /></mesh>
-      <mesh position={[0, -0.15, 0]} scale={[1, 1.15, 0.65]}><capsuleGeometry args={[0.4, 0.45, 8, 24]} /><Material color={color} /></mesh>
-      <mesh position={[0, 0.12, 0.28]}><torusGeometry args={[0.2, 0.025, 8, 32, Math.PI]} /><Material color={C.steel} metal /></mesh>
+      <mesh geometry={head} position={[0, 0.6, 0]} castShadow><Material color={color} /></mesh>
+      <mesh geometry={shoulders} scale={[1, 1, 0.65]} castShadow><Material color={color} /></mesh>
+      <mesh position={[0, 0.16, 0]}><cylinderGeometry args={[0.13, 0.18, 0.35, 32]} /><Material color={color} /></mesh>
+      <mesh position={[0, 0.56, 0.29]} scale={[0.8, 1, 1]}><capsuleGeometry args={[0.055, 0.095, 8, 16]} /><Material color={color} /></mesh>
+      {[-1, 1].map((side) => <mesh key={side} position={[side * 0.32, 0.56, -0.01]} scale={[0.5, 1, 0.6]}><sphereGeometry args={[0.1, 16, 16]} /><Material color={color} /></mesh>)}
+      <Line points={[[-0.22, 0.04, 0.2], [-0.07, -0.01, 0.25], [0, -0.04, 0.27], [0.07, -0.01, 0.25], [0.22, 0.04, 0.2]]} color={C.steel} lineWidth={1} transparent opacity={0.5} />
     </group>
   );
 }
@@ -453,14 +474,29 @@ function Pin({ reducedMotion }: SceneProps) {
   });
   return (
     <group position={[0, 0.25, 0]}>
-      <mesh position={[0, 0.52, 0]} scale={[1, 1, 0.72]}><sphereGeometry args={[0.68, 48, 48]} /><Material color={C.red} /></mesh>
-      <mesh position={[0, -0.35, 0]} rotation={[0, 0, Math.PI]}><coneGeometry args={[0.57, 1.25, 48]} /><Material color={C.red} /></mesh>
-      <mesh position={[0, 0.52, 0.48]}><circleGeometry args={[0.29, 48]} /><Material color={C.white} /></mesh>
-      <mesh position={[0, 0.52, 0.5]}><boxGeometry args={[0.08, 0.32, 0.025]} /><Material color={C.teal} /></mesh>
-      <mesh position={[0, 0.52, 0.5]}><boxGeometry args={[0.32, 0.08, 0.025]} /><Material color={C.teal} /></mesh>
+      <mesh position={[0, -1.05, 0]}><cylinderGeometry args={[1.04, 1.04, 0.1, 64]} /><Material color={C.steel} metal /></mesh>
+      <LocationMarker />
       <mesh ref={ring} position={[0, -1.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.65, 0.72, 64]} /><meshBasicMaterial color={C.teal} transparent opacity={0.25} side={THREE.DoubleSide} depthWrite={false} /></mesh>
     </group>
   );
+}
+
+function LocationMarker() {
+  const geometry = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.92);
+    shape.bezierCurveTo(-0.25, -0.56, -0.68, -0.06, -0.68, 0.45);
+    shape.bezierCurveTo(-0.68, 1.35, 0.68, 1.35, 0.68, 0.45);
+    shape.bezierCurveTo(0.68, -0.06, 0.25, -0.56, 0, -0.92);
+    const hole = new THREE.Path();
+    hole.absarc(0, 0.48, 0.28, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+    const result = new THREE.ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: true, bevelSize: 0.055, bevelThickness: 0.055, bevelSegments: 6, curveSegments: 32 });
+    result.translate(0, 0, -0.09);
+    return result;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} castShadow><Material color={C.red} metal /></mesh>;
 }
 
 function Circadian({ reducedMotion }: SceneProps) {
@@ -516,9 +552,7 @@ function Bust({ reducedMotion }: SceneProps) {
   });
   return (
     <group>
-      <mesh position={[0, 0.52, 0]} scale={[0.86, 1.08, 0.9]}><sphereGeometry args={[0.55, 40, 40]} /><Material color={C.ice} /></mesh>
-      <mesh position={[0, -0.68, 0]} scale={[1.15, 0.78, 0.65]}><sphereGeometry args={[0.9, 40, 40, 0, Math.PI * 2, 0, Math.PI / 2]} /><Material color={C.cyan} /></mesh>
-      <mesh position={[0, -0.05, 0]}><cylinderGeometry args={[0.22, 0.27, 0.5, 32]} /><Material color={C.ice} /></mesh>
+      <Person position={[0, -0.18, 0]} color={C.ice} scale={1.4} />
       <mesh ref={scan} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.92, 0.018, 8, 64]} /><Material color={C.mint} glow={0.15} /></mesh>
       <mesh position={[0, -1.12, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.72, 1.18, 64]} /><Material color={C.teal} metal opacity={0.25} /></mesh>
     </group>

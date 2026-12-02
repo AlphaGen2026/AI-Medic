@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Move } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { Button } from "@/components/ui/button";
 
 type Offset = { x: number; y: number };
 
@@ -36,10 +37,30 @@ const DraggableScene = ({ children, className = "", ready = false }: DraggableSc
     const rect = root.getBoundingClientRect();
     let constrained = next;
     if (rect.width > 0 && rect.height > 0) {
-      const visible = Math.min(56, rect.width * 0.35, rect.height * 0.35);
+      // Keep the handle reachable, including inside clipped hero/page backgrounds.
+      const bounds = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+      let ancestor = root.parentElement;
+      while (ancestor && ancestor !== document.body && ancestor !== document.documentElement) {
+        const style = window.getComputedStyle(ancestor);
+        const box = ancestor.getBoundingClientRect();
+        if (/hidden|clip|auto|scroll/.test(style.overflowX)) {
+          bounds.left = Math.max(bounds.left, box.left);
+          bounds.right = Math.min(bounds.right, box.right);
+        }
+        if (/hidden|clip|auto|scroll/.test(style.overflowY)) {
+          bounds.top = Math.max(bounds.top, box.top);
+          bounds.bottom = Math.min(bounds.bottom, box.bottom);
+        }
+        ancestor = ancestor.parentElement;
+      }
+      const handle = moving.querySelector("button")?.getBoundingClientRect();
+      const left = handle ? handle.left - offsetRef.current.x : rect.right - 36;
+      const top = handle ? handle.top - offsetRef.current.y : rect.bottom - 36;
+      const width = handle?.width ?? 32;
+      const height = handle?.height ?? 32;
       constrained = {
-        x: clamp(next.x, visible - rect.right, window.innerWidth - visible - rect.left),
-        y: clamp(next.y, visible - rect.bottom, window.innerHeight - visible - rect.top),
+        x: clamp(next.x, bounds.left - left, bounds.right - left - width),
+        y: clamp(next.y, bounds.top - top, bounds.bottom - top - height),
       };
     }
 
@@ -69,11 +90,13 @@ const DraggableScene = ({ children, className = "", ready = false }: DraggableSc
     >
       <div ref={movingRef} className="pointer-events-none relative h-full w-full will-change-transform">
         {children}
-        <button
+        <Button
+          variant="outline"
+          size="icon"
           type="button"
           aria-label={t("scene.move")}
           title={t("scene.move")}
-          className={`pointer-events-auto absolute bottom-1 right-1 z-30 flex h-7 w-7 items-center justify-center rounded-full border border-border/50 bg-background/75 text-muted-foreground opacity-45 shadow-sm backdrop-blur-md transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+          className={`pointer-events-auto touch-none absolute bottom-1 right-1 z-30 flex h-8 w-8 items-center justify-center rounded-full border border-border/50 bg-background/75 text-muted-foreground opacity-60 shadow-sm backdrop-blur-md transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             dragging ? "cursor-grabbing opacity-100" : "cursor-grab"
           }`}
           onPointerDown={(event) => {
@@ -131,7 +154,7 @@ const DraggableScene = ({ children, className = "", ready = false }: DraggableSc
           }}
         >
           <Move size={13} strokeWidth={1.8} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     </div>
   );

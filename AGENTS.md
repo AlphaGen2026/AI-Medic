@@ -1,0 +1,1 @@
+- Wrap decorative WebGL scenes in the shared DraggableScene control; a small pointer-captured handle allows repositioning without intercepting page forms or navigation.

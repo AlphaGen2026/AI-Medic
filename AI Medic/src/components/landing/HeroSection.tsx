@@ -15,7 +15,7 @@ const HeroSection = ({ onGetStarted }: HeroSectionProps) => {
   return (
     <section id="home" className="relative pt-24 sm:pt-32 pb-12 sm:pb-20 px-4 overflow-hidden">
       {/* Live 3D DNA helix backdrop */}
-      <div className="absolute inset-y-0 right-0 w-full lg:w-[48%] opacity-20 lg:opacity-70 pointer-events-none" aria-hidden="true">
+      <div className="absolute inset-y-0 right-0 w-full lg:w-[48%] opacity-20 lg:opacity-70 pointer-events-none">
         <Suspense fallback={null}>
           <HeroScene />
         </Suspense>
