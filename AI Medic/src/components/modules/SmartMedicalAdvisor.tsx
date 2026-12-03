@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Brain, Pill, Stethoscope, TestTube, Loader2, User, History, X } from "lucide-react";
 import MedicalDisclaimer from "../shared/MedicalDisclaimer";
@@ -10,6 +10,8 @@ import HealthTrendChart from "@/components/health/HealthTrendChart";
 import { confidenceToScore, loadHealthHistory, notifyDoctorsIfWorse } from "@/lib/healthScore";
 import { ResultGauge3D } from "@/components/dashboard/Charts3D";
 import { useLanguage } from "@/hooks/useLanguage";
+import RecommendedDoctor from "@/components/shared/RecommendedDoctor";
+import ConsultationDownload from "@/components/shared/ConsultationDownload";
 
 interface PatientData {
   complaint: string;
@@ -39,6 +41,21 @@ const SmartMedicalAdvisor = () => {
   const [dailyCount, setDailyCount] = useState(0);
   const [healthKey, setHealthKey] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [submitted, setSubmitted] = useState<{ data: PatientData; date: string } | null>(null);
+  const report = useMemo(() => diagnosis && submitted ? {
+    title: t("nav.advisor"), createdAt: submitted.date,
+    sections: [
+      { label: t("auth.age"), text: submitted.data.age },
+      { label: t("auth.gender"), text: submitted.data.gender ? t(`auth.${submitted.data.gender}`) : "" },
+      { label: t("advisor.complaint"), text: submitted.data.complaint },
+      { label: t("advisor.blood"), text: submitted.data.bloodResults },
+      { label: t("advisor.scan"), text: submitted.data.mriSummary },
+      { label: t("history.diagnosis"), text: `${diagnosis.condition}\n${diagnosis.confidence}% ${t("advisor.confidence")}\n${diagnosis.description}` },
+      { label: t("advisor.medications"), text: diagnosis.medications.map(m => `${m.name} — ${m.dose}; ${m.frequency}; ${m.duration}`).join("\n") },
+      { label: t("advisor.lifestyle"), text: diagnosis.lifestyle.join("\n") },
+      { label: t("consult.specialty"), text: diagnosis.recommended_doctor || "" },
+    ], disclaimer: t("consult.disclaimer"),
+  } : null, [diagnosis, submitted, t]);
 
   // Check daily usage on mount
   useState(() => {
@@ -80,6 +97,7 @@ const SmartMedicalAdvisor = () => {
         recommended_doctor: result.recommended_doctor,
       };
       setDiagnosis(d);
+      setSubmitted({ data: { ...data }, date: new Date().toISOString() });
 
       // Save to database
       if (user) {
@@ -118,7 +136,7 @@ const SmartMedicalAdvisor = () => {
       await supabase.from("profiles").update({
         daily_ai_count: newCount,
         daily_ai_date: today,
-      } as any).eq("user_id", user!.id);
+      } as any).eq("user_id", user?.id || "");
 
       toast.success(t("advisor.success"));
     } catch (err: any) {
@@ -277,17 +295,8 @@ const SmartMedicalAdvisor = () => {
                   </div>
                 </div>
 
-                {diagnosis.recommended_doctor && (
-                  <div className="bg-medical-blue-light/50 rounded-xl p-4 mt-2">
-                    <div className="flex items-start gap-2">
-                      <Stethoscope size={16} className="text-medical-blue md:mt-0.5" />
-                      <div>
-                        <h4 className="text-sm font-semibold text-foreground mb-1">{t("advisor.recommendedDoctor")}</h4>
-                        <p className="text-sm text-foreground/80">{diagnosis.recommended_doctor}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                {diagnosis.recommended_doctor && <RecommendedDoctor specialty={diagnosis.recommended_doctor} />}
+                {report && <ConsultationDownload report={report} />}
               </div>
               <MedicalDisclaimer type="medication" />
             </motion.div>

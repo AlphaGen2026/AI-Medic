@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Recreate Profile, AI Radiologist and Prescriptions 3D scenes
+- [x] Link AI results to the highest-ranked registered doctor in the recommended specialty
+- [x] Download AI results together with submitted symptoms and scan images
+
 - [x] Move AI Assistant history into a button-opened drawer
 - [x] Build shared 3D chart visuals
 - [x] Upgrade Dashboard charts

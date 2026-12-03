@@ -9,20 +9,20 @@ export type SectionKey =
   | "dashboard" | "radiologist" | "advisor" | "patients" | "admin" | "chat" | "aichat"
   | "voiceai" | "profile" | "doctors" | "appointments" | "prescriptions" | "dailyroutine" | "map";
 
-const C = {
-  ice: "#dcebef",
-  white: "#f4f7f8",
-  teal: "#248fa5",
-  cyan: "#64bfd0",
-  mint: "#68bda9",
-  steel: "#91a6b1",
-  graphite: "#273943",
-  navy: "#17313e",
-  red: "#c94c5c",
-  amber: "#b88a4b",
-  tissue: "#b9828c",
-  bone: "#d9e3e2",
-};
+const sceneToken = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--scene-${name}`).trim();
+const C = new Proxy({
+  ice: sceneToken("ice"), white: sceneToken("white"), teal: sceneToken("teal"),
+  cyan: sceneToken("cyan"), mint: sceneToken("mint"), steel: sceneToken("steel"),
+  graphite: sceneToken("graphite"), navy: sceneToken("navy"), red: sceneToken("red"),
+  amber: sceneToken("amber"), tissue: sceneToken("tissue"), bone: sceneToken("bone"),
+}, {
+  get(target, property: keyof typeof target) {
+    // Module imports can precede the stylesheet; resolve missing tokens only
+    // when the canvas actually renders, then cache the neutral scene palette.
+    if (!target[property]) target[property] = sceneToken(property);
+    return target[property];
+  },
+});
 
 type MaterialProps = {
   color?: string;
@@ -245,6 +245,34 @@ function Scan({ reducedMotion }: SceneProps) {
       </mesh>
     </group>
   );
+}
+
+// A clinical volumetric study: layered glass slices, a moving acquisition plane,
+// and a finely machined frame. This is illustration, not the patient's scan.
+function VolumetricStudy({ reducedMotion }: SceneProps) {
+  const sweep = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (sweep.current && !reducedMotion) sweep.current.position.z = Math.sin(clock.elapsedTime * 0.55) * 0.48;
+  });
+  return <group rotation={[0.06, 0.32, 0]} scale={0.9}>
+    <RoundedBox args={[2.12, 2.62, 0.16]} radius={0.16} smoothness={6} position={[0, 0, -0.62]} castShadow><Material color={C.graphite} metal /></RoundedBox>
+    <RoundedBox args={[1.86, 2.36, 0.03]} radius={0.08} smoothness={5} position={[0, 0, -0.52]}><Material color={C.navy} /></RoundedBox>
+    {[-0.35, -0.12, 0.12, 0.35].map((z, i) => <group key={z} position={[0, 0, z]}>
+      <RoundedBox args={[1.64, 2.14, 0.025]} radius={0.09} smoothness={4}><Material color={C.ice} glass opacity={0.1} /></RoundedBox>
+      <Line points={[[-0.72, -0.92, 0], [-0.72, 0.92, 0], [0.72, 0.92, 0], [0.72, -0.92, 0]]} color={C.steel} lineWidth={0.6} transparent opacity={0.35} />
+      {[-1, 1].map(side => <mesh key={side} position={[side * 0.32, 0.08, 0.035]} scale={[0.65, 1.08 - i * 0.055, 0.22]}><sphereGeometry args={[0.49, 32, 32]} /><Material color={C.ice} opacity={0.18 + i * 0.06} /></mesh>)}
+    </group>)}
+    <group position={[0, 0.06, 0]} scale={0.75}><Lung side={-1} /><Lung side={1} /></group>
+    <group ref={sweep}>
+      <RoundedBox args={[1.76, 2.25, 0.012]} radius={0.08} smoothness={4}><Material color={C.mint} glass opacity={0.1} /></RoundedBox>
+      <Line points={[[-0.83, -1.07, 0.02], [-0.83, 1.07, 0.02], [0.83, 1.07, 0.02], [0.83, -1.07, 0.02], [-0.83, -1.07, 0.02]]} color={C.mint} lineWidth={1.4} transparent opacity={0.65} />
+    </group>
+    {[-0.92, 0.92].map(x => <group key={x} position={[x, 0, -0.39]}>
+      {Array.from({ length: 17 }, (_, i) => <mesh key={i} position={[0, -0.95 + i * 0.12, 0]}><boxGeometry args={[i % 4 === 0 ? 0.09 : 0.045, 0.012, 0.025]} /><Material color={C.steel} metal /></mesh>)}
+    </group>)}
+    <RoundedBox args={[1.4, 0.12, 0.86]} radius={0.05} smoothness={4} position={[0, -1.48, -0.22]} castShadow><Material color={C.steel} metal /></RoundedBox>
+    <RoundedBox args={[0.25, 0.25, 0.16]} radius={0.04} smoothness={4} position={[0, -1.32, -0.45]}><Material color={C.graphite} metal /></RoundedBox>
+  </group>;
 }
 
 function Brain({ reducedMotion }: SceneProps) {
@@ -559,22 +587,69 @@ function Bust({ reducedMotion }: SceneProps) {
   );
 }
 
+function ClinicalIdentity({ reducedMotion }: SceneProps) {
+  const signal = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (signal.current && !reducedMotion) signal.current.position.x = -0.65 + ((clock.elapsedTime * 0.22) % 1) * 1.3;
+  });
+  return <group rotation={[0.06, -0.12, -0.04]}>
+    <RoundedBox args={[2.25, 2.64, 0.15]} radius={0.17} smoothness={6} castShadow><Material color={C.steel} metal /></RoundedBox>
+    <RoundedBox args={[2.12, 2.5, 0.1]} radius={0.12} smoothness={6} position={[0, 0, 0.12]}><Material color={C.white} /></RoundedBox>
+    <RoundedBox args={[1.94, 0.34, 0.035]} radius={0.055} smoothness={4} position={[0, 1.02, 0.19]}><Material color={C.teal} metal /></RoundedBox>
+    <group position={[-0.52, 0.3, 0.21]}>
+      <mesh><circleGeometry args={[0.4, 48]} /><Material color={C.ice} /></mesh>
+      <mesh position={[0, 0.08, 0.025]}><circleGeometry args={[0.115, 32]} /><Material color={C.steel} metal /></mesh>
+      <mesh position={[0, -0.18, 0.02]} scale={[1.5, 0.72, 1]}><circleGeometry args={[0.14, 32]} /><Material color={C.steel} metal /></mesh>
+    </group>
+    {[0.5, 0.3, 0.1].map((y, i) => <RoundedBox key={y} args={[i === 1 ? 0.57 : 0.7, 0.055, 0.028]} radius={0.015} smoothness={3} position={[0.49, y, 0.2]}><Material color={C.graphite} opacity={0.55} /></RoundedBox>)}
+    <RoundedBox args={[1.83, 0.63, 0.04]} radius={0.07} smoothness={4} position={[0, -0.49, 0.21]}><Material color={C.navy} /></RoundedBox>
+    <Line points={[[-0.78, -0.5, 0.25], [-0.42, -0.5, 0.25], [-0.3, -0.42, 0.25], [-0.19, -0.63, 0.25], [-0.05, -0.26, 0.25], [0.07, -0.57, 0.25], [0.19, -0.5, 0.25], [0.78, -0.5, 0.25]]} color={C.mint} lineWidth={1.6} />
+    <mesh ref={signal} position={[-0.65, -0.49, 0.26]}><boxGeometry args={[0.02, 0.45, 0.01]} /><Material color={C.ice} opacity={0.5} /></mesh>
+    {Array.from({ length: 21 }, (_, i) => <mesh key={i} position={[-0.73 + i * 0.053, -1.01, 0.21]}><boxGeometry args={[i % 3 === 0 ? 0.025 : 0.012, 0.16, 0.015]} /><Material color={C.graphite} /></mesh>)}
+    <mesh position={[0.72, -1.01, 0.22]}><circleGeometry args={[0.1, 32]} /><Material color={C.mint} metal /></mesh>
+  </group>;
+}
+
+function PrescriptionStudy({ reducedMotion }: SceneProps) {
+  const sheet = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (sheet.current && !reducedMotion) sheet.current.rotation.y = Math.sin(clock.elapsedTime * 0.35) * 0.055;
+  });
+  return <group rotation={[0.05, 0.18, -0.04]}>
+    <group ref={sheet} position={[-0.15, 0.05, -0.22]}>
+      <RoundedBox args={[1.85, 2.44, 0.14]} radius={0.12} smoothness={5} castShadow><Material color={C.graphite} metal /></RoundedBox>
+      {[0, 1, 2].map(i => <RoundedBox key={i} args={[1.69, 2.23, 0.025]} radius={0.055} smoothness={4} position={[i * 0.018, -i * 0.014, 0.105 + i * 0.025]}><Material color={C.white} /></RoundedBox>)}
+      <RoundedBox args={[0.6, 0.17, 0.1]} radius={0.05} smoothness={5} position={[0, 1.17, 0.18]}><Material color={C.steel} metal /></RoundedBox>
+      <mesh position={[-0.48, 0.73, 0.2]}><boxGeometry args={[0.08, 0.32, 0.02]} /><Material color={C.teal} /></mesh>
+      <mesh position={[-0.48, 0.73, 0.2]}><boxGeometry args={[0.32, 0.08, 0.02]} /><Material color={C.teal} /></mesh>
+      {[0.28, 0.02, -0.24, -0.5, -0.76].map((y, i) => <RoundedBox key={y} args={[i % 2 ? 0.88 : 1.25, 0.045, 0.02]} radius={0.012} smoothness={3} position={[-0.05, y, 0.2]}><Material color={C.steel} /></RoundedBox>)}
+    </group>
+    <group position={[0.63, -0.38, 0.47]} rotation={[0.13, -0.25, -0.22]}>
+      <RoundedBox args={[0.94, 1.54, 0.055]} radius={0.1} smoothness={5} castShadow><Material color={C.steel} metal /></RoundedBox>
+      {[-0.42, 0, 0.42].flatMap(y => [-0.22, 0.22].map(x => <group key={`${x}-${y}`} position={[x, y, 0.07]}>
+        <mesh scale={[0.85, 1.15, 0.58]}><sphereGeometry args={[0.17, 24, 24]} /><Material color={C.ice} glass opacity={0.5} /></mesh>
+        <mesh position={[0, 0, 0.01]} rotation={[0, 0, 0.15]}><capsuleGeometry args={[0.072, 0.13, 6, 16]} /><Material color={C.white} /></mesh>
+      </group>))}
+    </group>
+  </group>;
+}
+
 type SceneProps = { reducedMotion: boolean };
 const MAP: Record<SectionKey, (props: SceneProps) => JSX.Element> = {
   dashboard: Bars,
-  radiologist: Scan,
+  radiologist: VolumetricStudy,
   advisor: Brain,
   chat: Bubbles,
   aichat: Chip,
   voiceai: Wave,
   doctors: Stethoscope,
   appointments: Calendar,
-  prescriptions: Bottle,
+  prescriptions: PrescriptionStudy,
   patients: People,
   map: Pin,
   dailyroutine: Circadian,
   admin: Shield,
-  profile: Bust,
+  profile: ClinicalIdentity,
 };
 
 const SectionScene = ({ section, className = "" }: { section: SectionKey; className?: string }) => {

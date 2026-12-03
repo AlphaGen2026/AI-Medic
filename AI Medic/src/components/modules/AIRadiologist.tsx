@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, FileImage, Loader2, CheckCircle2, AlertCircle, Camera, CameraOff, CircleDot, Stethoscope, UtensilsCrossed } from "lucide-react";
 import MedicalDisclaimer from "../shared/MedicalDisclaimer";
@@ -14,6 +14,8 @@ import sampleUzi from "@/assets/sample-uzi.jpg";
 import sampleMrt from "@/assets/sample-mrt.jpg";
 import { useLanguage } from "@/hooks/useLanguage";
 import { Button } from "@/components/ui/button";
+import RecommendedDoctor from "@/components/shared/RecommendedDoctor";
+import ConsultationDownload from "@/components/shared/ConsultationDownload";
 
 type Mode = "scan" | "food";
 
@@ -82,6 +84,20 @@ const AIRadiologist = () => {
   const [cameraActive, setCameraActive] = useState(false);
   const [scanType, setScanType] = useState<ScanType>("xray");
   const [healthKey, setHealthKey] = useState(0);
+  const [symptoms, setSymptoms] = useState("");
+  const [submitted, setSubmitted] = useState<{ image: string; fileName: string; symptoms: string; scanType: ScanType; date: string } | null>(null);
+  const report = useMemo(() => result && submitted ? {
+    title: t("radiology.results"), createdAt: submitted.date,
+    sections: [
+      { label: t("radiology.image"), text: `${t(`radiology.${submitted.scanType}`)} — ${submitted.fileName}` },
+      { label: t("advisor.complaint"), text: submitted.symptoms },
+      { label: t("radiology.gauge"), text: t(`radiology.${result.severity}`) },
+      { label: t("radiology.findings"), text: result.findings.join("\n") },
+      { label: t("radiology.regions"), text: result.regions.join("\n") },
+      { label: t("radiology.recommendation"), text: result.recommendation },
+      { label: t("consult.specialty"), text: result.recommended_doctor || "" },
+    ], images: [{ name: submitted.fileName, dataUrl: submitted.image }], disclaimer: t("consult.disclaimer"),
+  } : null, [result, submitted, t]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -157,6 +173,7 @@ const AIRadiologist = () => {
         recommended_doctor: data.recommended_doctor,
       };
       setResult(analysisResult);
+      setSubmitted({ image, fileName, symptoms, scanType, date: new Date().toISOString() });
 
       if (user) {
         const history = await loadHealthHistory(user.id);
@@ -191,7 +208,7 @@ const AIRadiologist = () => {
     } finally {
       setAnalyzing(false);
     }
-  }, [image, user, scanType, t]);
+  }, [image, fileName, symptoms, user, scanType, t]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -347,6 +364,12 @@ const AIRadiologist = () => {
           )}
 
           {image && !cameraActive && (
+            <label className="block text-sm font-medium text-foreground">
+              {t("consult.symptoms")}
+              <textarea value={symptoms} disabled={analyzing} onChange={e => setSymptoms(e.target.value)} rows={3} className="mt-2 w-full rounded-lg border border-border bg-card p-3 text-foreground" />
+            </label>
+          )}
+          {image && !cameraActive && (
             <motion.button
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -413,17 +436,8 @@ const AIRadiologist = () => {
                     </div>
                   </div>
                 </div>
-                {result.recommended_doctor && (
-                  <div className="bg-medical-blue-light/50 rounded-xl p-4">
-                    <div className="flex items-start gap-2">
-                      <Stethoscope size={16} className="text-medical-blue md:mt-0.5" />
-                      <div>
-                        <h4 className="text-sm font-semibold text-foreground mb-1">{t("radiology.doctor")}</h4>
-                        <p className="text-sm text-foreground/80">{result.recommended_doctor}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                {result.recommended_doctor && <RecommendedDoctor specialty={result.recommended_doctor} />}
+                {report && <ConsultationDownload report={report} />}
               </div>
               <MedicalDisclaimer type="diagnosis" />
             </motion.div>

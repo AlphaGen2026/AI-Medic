@@ -14,6 +14,7 @@ import { useCall } from "@/hooks/useCall";
 import CallHistory from "./CallHistory";
 import { validateUpload, validateImageDimensions, MAX_IMAGE_DIMENSION } from "@/lib/uploadValidation";
 import { CHAT_MEDIA_BUCKET, resolveMessageMedia, resolveMediaUrl } from "@/lib/signedUrl";
+import { useLanguage } from "@/hooks/useLanguage";
 
 interface ChatContact {
   user_id: string;
@@ -62,6 +63,7 @@ const isEmojiOnly = (text: string | null): boolean => {
 
 const ChatModule = () => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [contacts, setContacts] = useState<ChatContact[]>([]);
   const [selectedContact, setSelectedContact] = useState<ChatContact | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -279,10 +281,18 @@ const ChatModule = () => {
     if (!targetId) return;
     localStorage.removeItem("open_chat_with");
     (async () => {
-      const { data: p } = await supabase.from("profiles")
+      const { data: profile } = await supabase.from("profiles")
         .select("user_id, full_name, role, avatar_url")
         .eq("user_id", targetId).maybeSingle();
-      if (!p) return;
+      // A first consultation may not have a doctor-patient relationship yet.
+      // The directory's safe public RPC remains the source for that contact.
+      let p = profile;
+      if (!p) {
+        const { data: doctors } = await supabase.rpc("get_public_doctors");
+        const doctor = doctors?.find(d => d.user_id === targetId);
+        if (doctor) p = { user_id: doctor.user_id, full_name: doctor.full_name, avatar_url: doctor.avatar_url, role: null };
+      }
+      if (!p) { toast.error(t("consult.error")); return; }
       const contact: ChatContact = {
         user_id: p.user_id,
         full_name: p.full_name || "Nomsiz",
@@ -294,7 +304,7 @@ const ChatModule = () => {
       setSelectedContact(contact);
       setShowMobileChat(true);
     })();
-  }, [user]);
+  }, [user, t]);
 
   const loadContacts = async () => {
     if (!user) return;

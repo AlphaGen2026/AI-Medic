@@ -1,1 +1,4 @@
 - Wrap decorative WebGL scenes in the shared DraggableScene control; a small pointer-captured handle allows repositioning without intercepting page forms or navigation.
+- Resolve AI specialist recommendations through the public doctor RPCs and the directory's patient-count ranking; never invent doctors or select an unrelated specialty.
+- Export consultation ZIPs in the browser from immutable submitted-input snapshots, with UTF-8 reports and original scan bytes; this preserves privacy and keeps exports consistent with the AI result.
+- Keep clinical illustration colors in global CSS scene tokens; medical scene artwork is illustrative and must not be presented as patient scan data.

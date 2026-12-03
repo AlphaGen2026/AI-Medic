@@ -4,6 +4,18 @@
 
 @layer base {
   :root {
+    --scene-ice: #dcebef;
+    --scene-white: #f4f7f8;
+    --scene-teal: #248fa5;
+    --scene-cyan: #64bfd0;
+    --scene-mint: #68bda9;
+    --scene-steel: #91a6b1;
+    --scene-graphite: #273943;
+    --scene-navy: #17313e;
+    --scene-red: #c94c5c;
+    --scene-amber: #b88a4b;
+    --scene-tissue: #b9828c;
+    --scene-bone: #d9e3e2;
     --background: 210 20% 98%;
     --foreground: 215 25% 12%;
 
