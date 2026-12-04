@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bell, X, Check, AlertCircle, Info, FileImage, Brain } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,15 +78,13 @@ const NotificationBell = () => {
     if (!user) return;
     const unreadIds = notifications.filter((n) => !n.is_read).map((n) => n.id);
     if (unreadIds.length === 0) return;
-    for (const id of unreadIds) {
-      await supabase.from("notifications").update({ is_read: true } as any).eq("id", id);
-    }
+    await supabase.from("notifications").update({ is_read: true } as any).in("id", unreadIds);
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
   };
 
   return (
     <div className="relative">
-      <button onClick={() => setOpen(!open)} className="relative p-2 rounded-lg hover:bg-secondary text-foreground transition-colors">
+      <button onClick={() => setOpen(!open)} aria-label={t("notice.title")} className="relative p-2 rounded-lg hover:bg-secondary text-foreground transition-colors">
         <Bell size={20} />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
@@ -94,15 +93,15 @@ const NotificationBell = () => {
         )}
       </button>
 
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {open && (
           <>
-            <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+            <div className="fixed inset-0 z-[90]" onClick={() => setOpen(false)} />
             <motion.div
               initial={{ opacity: 0, y: -8, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.95 }}
-              className="fixed left-4 right-4 top-16 lg:left-[19rem] lg:right-auto lg:top-auto lg:bottom-24 w-auto lg:w-80 max-h-[70vh] lg:max-h-96 overflow-y-auto bg-card border border-border rounded-2xl shadow-elevated z-50"
+              className="fixed left-4 right-4 top-16 lg:left-auto lg:right-6 lg:top-20 w-auto lg:w-96 max-h-[70vh] overflow-y-auto bg-card border border-border rounded-2xl shadow-elevated z-[100]"
             >
               <div className="flex items-center justify-between p-4 border-b border-border">
                  <h4 className="font-display font-bold text-foreground text-sm">{t("notice.title")}</h4>
@@ -151,7 +150,7 @@ const NotificationBell = () => {
             </motion.div>
           </>
         )}
-      </AnimatePresence>
+      </AnimatePresence>, document.body)}
     </div>
   );
 };
