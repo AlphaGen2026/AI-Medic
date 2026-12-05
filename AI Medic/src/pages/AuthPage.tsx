@@ -77,7 +77,7 @@ const AuthPage = ({ onAuth, onBack }: AuthPageProps) => {
         </div>
 
         <div className="text-center mb-8">
-          <img src={logo} alt="AI Medic" className="w-36 h-24 mx-auto mb-4 object-contain drop-shadow-lg" />
+          <img src={logo} alt="AI Medic" className="brand-logo w-36 h-24 mx-auto mb-4 object-contain" />
           <h1 className="text-3xl font-display font-bold text-foreground">AI Medic</h1>
           <p className="text-muted-foreground mt-1">{t("auth.tagline")}</p>
         </div>

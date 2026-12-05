@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Brain, FileImage, LayoutDashboard,
   Shield, LogOut, User, Users, Moon, Sun, MessageCircle, Stethoscope, BotMessageSquare, CalendarClock, Pill, MapPin, Mic,
-  MoreHorizontal, X,
+  MoreHorizontal, X, Building2,
 } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";

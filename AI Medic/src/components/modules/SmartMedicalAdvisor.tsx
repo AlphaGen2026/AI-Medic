@@ -201,9 +201,8 @@ const SmartMedicalAdvisor = () => {
         )}
       </AnimatePresence>
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
         <div className="space-y-4">
-          <HealthTrendChart refreshKey={healthKey} />
           <div className="bg-card rounded-2xl p-6 shadow-card border border-border space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>

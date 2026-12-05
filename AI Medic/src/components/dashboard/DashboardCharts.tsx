@@ -4,80 +4,117 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Pie3D, Bar3D, Area3D } from "./Charts3D";
 import { useLanguage } from "@/hooks/useLanguage";
+import { summarizeConditions, type DiagnosisConditionRow } from "@/lib/dashboardStats";
+
+type DiagnosisRow = DiagnosisConditionRow & { created_at: string };
 
 const DashboardCharts = () => {
   const { user } = useAuth();
   const { t, lang } = useLanguage();
   const [monthlyData, setMonthlyData] = useState<{ month: string; scans: number; diagnoses: number; rehabs: number }[]>([]);
   const [diseaseData, setDiseaseData] = useState<{ name: string; value: number }[]>([]);
+  const [totalDiseases, setTotalDiseases] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!user) return;
+    let alive = true;
 
     const loadCharts = async () => {
-      // Monthly data for last 6 months
-      const sixMonthsAgo = new Date();
-      sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+      setLoading(true);
+      setLoadError(false);
+      try {
+        const sixMonthsAgo = new Date();
+        sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
-      const [scans, diagnoses, rehabs] = await Promise.all([
-        supabase.from("scan_analyses").select("created_at").eq("user_id", user.id).gte("created_at", sixMonthsAgo.toISOString()),
-        supabase.from("diagnoses").select("created_at, condition_name").eq("user_id", user.id).gte("created_at", sixMonthsAgo.toISOString()),
-        supabase.from("rehab_sessions").select("created_at").eq("user_id", user.id).gte("created_at", sixMonthsAgo.toISOString()),
-      ]);
+        // Diagnoses are fetched without a date filter: the total must include
+        // the user's full history, not only activity visible in the 6-month chart.
+        const loadAllDiagnoses = async () => {
+          const pageSize = 1000;
+          const rows: DiagnosisRow[] = [];
+          let from = 0;
+          while (true) {
+            const { data, error, count } = await supabase
+              .from("diagnoses")
+              .select("created_at, condition_name", { count: "exact" })
+              .eq("user_id", user.id)
+              .order("created_at", { ascending: false })
+              .range(from, from + pageSize - 1);
+            if (error) throw error;
+            rows.push(...((data || []) as DiagnosisRow[]));
+            from += data?.length || 0;
+            if (!data || data.length < pageSize || rows.length >= (count ?? rows.length)) break;
+          }
+          return rows;
+        };
 
-      // Group by month
-      const months: Record<string, { scans: number; diagnoses: number; rehabs: number }> = {};
-       const monthNames = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(lang === "uz" ? "uz-UZ" : lang === "ru" ? "ru-RU" : "en-US", { month: "short" }).format(new Date(2025, i, 1)));
+        const [scans, rehabs, diagnoses] = await Promise.all([
+          supabase.from("scan_analyses").select("created_at").eq("user_id", user.id).gte("created_at", sixMonthsAgo.toISOString()),
+          supabase.from("rehab_sessions").select("created_at").eq("user_id", user.id).gte("created_at", sixMonthsAgo.toISOString()),
+          loadAllDiagnoses(),
+        ]);
+        if (scans.error) throw scans.error;
+        if (rehabs.error) throw rehabs.error;
+        if (!alive) return;
 
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date();
-        d.setMonth(d.getMonth() - i);
-        const key = `${d.getFullYear()}-${d.getMonth()}`;
-        months[key] = { scans: 0, diagnoses: 0, rehabs: 0 };
+        const months: Record<string, { scans: number; diagnoses: number; rehabs: number }> = {};
+        const locale = lang === "uz" ? "uz-UZ" : lang === "ru" ? "ru-RU" : "en-US";
+        const monthNames = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(locale, { month: "short" }).format(new Date(2025, i, 1)));
+
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date();
+          d.setMonth(d.getMonth() - i);
+          months[`${d.getFullYear()}-${d.getMonth()}`] = { scans: 0, diagnoses: 0, rehabs: 0 };
+        }
+
+        (scans.data || []).forEach((row) => {
+          const d = new Date(row.created_at);
+          const key = `${d.getFullYear()}-${d.getMonth()}`;
+          if (months[key]) months[key].scans++;
+        });
+        diagnoses.forEach((row) => {
+          const d = new Date(row.created_at);
+          const key = `${d.getFullYear()}-${d.getMonth()}`;
+          if (months[key]) months[key].diagnoses++;
+        });
+        (rehabs.data || []).forEach((row) => {
+          const d = new Date(row.created_at);
+          const key = `${d.getFullYear()}-${d.getMonth()}`;
+          if (months[key]) months[key].rehabs++;
+        });
+
+        setMonthlyData(Object.entries(months).map(([key, value]) => ({
+          month: monthNames[Number(key.split("-")[1])],
+          ...value,
+        })));
+        const summary = summarizeConditions(diagnoses, { unknown: t("dash.unknown"), other: t("chart.other") });
+        setDiseaseData(summary.slices);
+        setTotalDiseases(summary.total);
+      } catch (error) {
+        console.error("Dashboard charts could not be loaded:", error);
+        if (alive) {
+          setMonthlyData([]);
+          setDiseaseData([]);
+          setTotalDiseases(0);
+          setLoadError(true);
+        }
+      } finally {
+        if (alive) setLoading(false);
       }
-
-      (scans.data || []).forEach((s) => {
-        const d = new Date(s.created_at);
-        const key = `${d.getFullYear()}-${d.getMonth()}`;
-        if (months[key]) months[key].scans++;
-      });
-      (diagnoses.data || []).forEach((s) => {
-        const d = new Date(s.created_at);
-        const key = `${d.getFullYear()}-${d.getMonth()}`;
-        if (months[key]) months[key].diagnoses++;
-      });
-      (rehabs.data || []).forEach((s) => {
-        const d = new Date(s.created_at);
-        const key = `${d.getFullYear()}-${d.getMonth()}`;
-        if (months[key]) months[key].rehabs++;
-      });
-
-      setMonthlyData(
-        Object.entries(months).map(([key, val]) => {
-          const [, month] = key.split("-");
-          return { month: monthNames[parseInt(month)], ...val };
-        })
-      );
-
-      // Disease type stats
-      const conditionCounts: Record<string, number> = {};
-      (diagnoses.data || []).forEach((d: any) => {
-         const name = d.condition_name || t("dash.unknown");
-        conditionCounts[name] = (conditionCounts[name] || 0) + 1;
-      });
-
-      const diseaseArr = Object.entries(conditionCounts)
-        .map(([name, value]) => ({ name, value }))
-        .sort((a, b) => b.value - a.value)
-        .slice(0, 6);
-
-      setDiseaseData(diseaseArr);
     };
 
-    loadCharts();
-   }, [user, lang, t]);
+    void loadCharts();
+    const channel = supabase.channel(`dashboard-charts:${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "diagnoses", filter: `user_id=eq.${user.id}` }, () => void loadCharts())
+      .subscribe();
 
-  const totalDiseases = diseaseData.reduce((s, d) => s + d.value, 0);
+    return () => {
+      alive = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [user, lang, t, reloadKey]);
   const totalMonthly = monthlyData.reduce((s, m) => s + m.scans + m.diagnoses + m.rehabs, 0);
 
   // Prepare 3D Area Chart data

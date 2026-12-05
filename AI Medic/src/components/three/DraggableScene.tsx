@@ -18,10 +18,11 @@ interface DraggableSceneProps {
   children: ReactNode;
   className?: string;
   ready?: boolean;
+  draggable?: boolean;
 }
 
-/** A decorative scene with a small drag handle that never covers page controls. */
-const DraggableScene = ({ children, className = "", ready = false }: DraggableSceneProps) => {
+/** A decorative scene with an optional drag handle that never covers page controls. */
+const DraggableScene = ({ children, className = "", ready = false, draggable = true }: DraggableSceneProps) => {
   const { t } = useLanguage();
   const rootRef = useRef<HTMLDivElement>(null);
   const movingRef = useRef<HTMLDivElement>(null);

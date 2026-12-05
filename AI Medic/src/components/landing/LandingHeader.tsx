@@ -38,13 +38,11 @@ const LandingHeader = ({ onGetStarted }: LandingHeaderProps) => {
           className="max-w-6xl mx-auto bg-card/70 backdrop-blur-2xl rounded-2xl border border-border/50 shadow-elevated px-2.5 sm:px-4 py-2 sm:py-3"
         >
           <div className="flex items-center justify-between gap-1.5">
-            <Button variant="ghost" onClick={() => navigate("/")} className="flex items-center gap-2 min-w-0 shrink">
-              <motion.img
+            <Button variant="ghost" onClick={() => navigate("/")} className="flex items-center gap-2 min-w-0 shrink hover:bg-transparent hover:text-foreground focus-visible:bg-transparent active:bg-transparent">
+              <img
                 src={logo}
                 alt="AI Medic"
-                className="w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0"
-                whileHover={{ scale: 1.05 }}
-                transition={{ type: "spring", stiffness: 300 }}
+                className="brand-logo w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0"
               />
               <h1 className="text-base sm:text-xl font-display font-bold text-foreground whitespace-nowrap">AI Medic</h1>
             </Button>

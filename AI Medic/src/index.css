@@ -188,6 +188,11 @@
   .shadow-glow {
     box-shadow: var(--shadow-glow);
   }
+  .brand-logo {
+    filter:
+      drop-shadow(0 5px 7px hsl(var(--primary) / 0.2))
+      drop-shadow(0 1px 1px hsl(var(--background) / 0.75));
+  }
   .glass-card {
     @apply bg-card/80 backdrop-blur-xl border border-border/50;
   }
