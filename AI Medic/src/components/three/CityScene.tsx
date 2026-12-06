@@ -195,7 +195,7 @@ function City({ night }: { night: boolean }) {
 const CityScene = ({ className = "" }: { className?: string }) => {
   const night = useTheme().theme === "dark";
   return (
-    <DraggableScene className={className}>
+    <DraggableScene className={className} draggable={false}>
       <Canvas aria-hidden="true" dpr={[1, 1.5]} camera={{ position: [0, 11, 15], fov: 42 }} gl={{ antialias: true, alpha: true }}
         onCreated={({ camera }) => camera.lookAt(0, -1.5, 0)}>
         <fog attach="fog" args={[night ? "#0b1220" : "#eaf3fb", 16, 34]} />

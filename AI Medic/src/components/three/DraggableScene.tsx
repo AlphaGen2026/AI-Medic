@@ -84,13 +84,15 @@ const DraggableScene = ({ children, className = "", ready = false, draggable = t
     <div
       ref={rootRef}
       className={`pointer-events-none ${className}`}
-      data-draggable-scene="true"
+      data-draggable-scene={draggable ? "true" : "false"}
+      data-scene-static={!draggable ? "true" : undefined}
       data-drag-x="0"
       data-drag-y="0"
       data-scene-ready={ready ? "true" : undefined}
     >
       <div ref={movingRef} className="pointer-events-none relative h-full w-full will-change-transform">
         {children}
+        {draggable && (
         <Button
           variant="outline"
           size="icon"
@@ -156,6 +158,7 @@ const DraggableScene = ({ children, className = "", ready = false, draggable = t
         >
           <Move size={13} strokeWidth={1.8} aria-hidden="true" />
         </Button>
+        )}
       </div>
     </div>
   );

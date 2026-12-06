@@ -121,7 +121,7 @@ const HeroScene = () => {
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   return (
-    <DraggableScene className="absolute inset-0">
+    <DraggableScene className="absolute inset-0" draggable={false}>
       <Canvas
         aria-hidden="true"
         dpr={[1, 1.75]}

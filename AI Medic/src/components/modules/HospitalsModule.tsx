@@ -32,7 +32,7 @@ const HospitalsModule = () => {
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-      <div className="flex flex-col gap-4 pr-36 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-4 md:pr-36 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl font-display font-bold text-foreground">{t("hospitals.title")}</h2>

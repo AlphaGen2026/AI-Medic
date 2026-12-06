@@ -24,8 +24,9 @@ import { useSearchParams } from "react-router-dom";
 import { useRoutineReminders } from "@/hooks/useRoutineReminders";
 import SectionScene from "@/components/three/SectionScene";
 import FloatingAziz from "@/components/shared/FloatingAziz";
+import HospitalsModule from "@/components/modules/HospitalsModule";
 
-type Tab = "dashboard" | "radiologist" | "advisor" | "patients" | "admin" | "chat" | "aichat" | "voiceai" | "profile" | "doctors" | "appointments" | "prescriptions" | "dailyroutine" | "map";
+type Tab = "dashboard" | "radiologist" | "advisor" | "patients" | "admin" | "chat" | "aichat" | "voiceai" | "profile" | "doctors" | "hospitals" | "appointments" | "prescriptions" | "dailyroutine" | "map";
 
 const AppContent = () => {
   const { user, loading, signUp, signIn, signOut } = useAuth();
@@ -57,7 +58,7 @@ const AppContent = () => {
   useEffect(() => {
     const handler = (e: any) => {
       const tab = e?.detail?.tab as Tab | undefined;
-      const valid: Tab[] = ["dashboard","radiologist","advisor","patients","admin","chat","aichat","voiceai","profile","doctors","appointments","prescriptions","dailyroutine","map"];
+      const valid: Tab[] = ["dashboard","radiologist","advisor","patients","admin","chat","aichat","voiceai","profile","doctors","hospitals","appointments","prescriptions","dailyroutine","map"];
       if (tab && valid.includes(tab)) setActiveTab(tab);
     };
     window.addEventListener("app:navigate", handler);
@@ -103,6 +104,7 @@ const AppContent = () => {
       case "profile": return <ProfilePage />;
       case "dailyroutine": return <DailyRoutinePanel />;
       case "doctors": return <DoctorsListing />;
+      case "hospitals": return <HospitalsModule />;
       case "appointments": return <AppointmentsModule />;
       case "prescriptions": return <PrescriptionsModule />;
       case "map": return <MedicalMapPanel />;

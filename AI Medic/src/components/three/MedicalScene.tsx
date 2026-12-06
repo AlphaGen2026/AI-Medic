@@ -288,7 +288,7 @@ const MedicalScene = ({ variant, className = "", scale = 1 }: Props) => {
   const Obj = MAP[variant];
   const night = useTheme().theme === "dark";
   return (
-    <DraggableScene className={className}>
+    <DraggableScene className={className} draggable={false}>
       <Canvas aria-hidden="true" dpr={[1, 1.5]} camera={{ position: [0, 0, 6], fov: 45 }} gl={{ antialias: true, alpha: true }}>
         <Suspense fallback={null}>
           <ambientLight intensity={night && variant === "beacon" ? 0.25 : 0.6} />

@@ -3,7 +3,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ClipboardList, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { useAuth } from "@/hooks/useAuth";
-import { loadHealthHistory, scoreToSeverity, SEVERITY_LABEL, HealthPoint } from "@/lib/healthScore";
+import { loadHealthHistory, scoreToSeverity, HealthPoint } from "@/lib/healthScore";
+import { useLanguage } from "@/hooks/useLanguage";
 
 interface Props {
   /** Qiymati o'zgarganda grafik qayta yuklanadi */
@@ -16,8 +17,9 @@ const fmt = (iso: string) => {
   return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
-const HealthTrendChart = ({ refreshKey, title = "Salomatlik dinamikasi" }: Props) => {
+const HealthTrendChart = ({ refreshKey, title }: Props) => {
   const { user } = useAuth();
+  const { t, lang } = useLanguage();
   const gradientId = useId().replace(/:/g, "");
   const reduceMotion = useReducedMotion();
   const [points, setPoints] = useState<HealthPoint[]>([]);
@@ -59,13 +61,13 @@ const HealthTrendChart = ({ refreshKey, title = "Salomatlik dinamikasi" }: Props
         <div className="min-w-0 space-y-2">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: hue }} />
-            <h4 className="font-display font-semibold text-sm text-foreground leading-snug">{title}</h4>
+            <h4 className="font-display font-semibold text-sm text-foreground leading-snug">{title ?? t("health.title")}</h4>
           </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">Oxirgi tekshiruvlar natijasi</p>
+          <p className="text-xs text-muted-foreground leading-relaxed">{t("health.subtitle")}</p>
         </div>
         {last && (
           <div className="flex shrink-0 flex-col items-end gap-1.5">
-            <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[10px] font-semibold" style={{ color: hue }}>{SEVERITY_LABEL[sev]}</span>
+            <span className="rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[10px] font-semibold" style={{ color: hue }}>{t(`health.severity.${sev}`)}</span>
             <div className="flex items-baseline gap-1 tabular-nums">
               <span className="text-3xl font-display font-bold text-foreground">{last.score}</span>
               <span className="text-xs text-muted-foreground">/ 100</span>
@@ -75,10 +77,10 @@ const HealthTrendChart = ({ refreshKey, title = "Salomatlik dinamikasi" }: Props
       </div>
 
       {loading ? (
-        <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">Yuklanmoqda...</div>
+        <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">{t("general.loading")}</div>
       ) : data.length === 0 ? (
         <div className="h-48 flex items-center justify-center text-muted-foreground text-sm text-center px-6">
-          Hali tahlil qilinmagan. Tasvir tahlilidan so'ng salomatlik grafigi shu yerda paydo bo'ladi.
+          {t("health.empty")}
         </div>
       ) : (
         <>
@@ -101,8 +103,8 @@ const HealthTrendChart = ({ refreshKey, title = "Salomatlik dinamikasi" }: Props
                   borderRadius: "12px",
                   fontSize: "12px",
                 }}
-                labelFormatter={(index) => { const point = data[Number(index)]; return point ? new Date(point.date).toLocaleString("uz-UZ") : ""; }}
-                formatter={(v: any, _n: any, p: any) => [`${v}/100`, p?.payload?.label || "Holat"]}
+                labelFormatter={(index) => { const point = data[Number(index)]; return point ? new Date(point.date).toLocaleString(lang === "uz" ? "uz-UZ" : lang === "ru" ? "ru-RU" : "en-US") : ""; }}
+                formatter={(v: any, _n: any, p: any) => [`${v}/100`, p?.payload?.label || t("health.state")]}
               />
               <Area type="monotone" dataKey="score" stroke={hue} strokeWidth={2.5} fill={`url(#${gradientId})`} isAnimationActive={!reduceMotion} dot={data.length === 1 ? { r: 4, fill: hue, strokeWidth: 0 } : false} activeDot={{ r: 5, fill: hue, stroke: "hsl(var(--card))", strokeWidth: 3 }} />
             </AreaChart>
@@ -116,7 +118,7 @@ const HealthTrendChart = ({ refreshKey, title = "Salomatlik dinamikasi" }: Props
               }`}
             >
               {delta > 0 ? <TrendingUp size={14} /> : delta < 0 ? <TrendingDown size={14} /> : <Minus size={14} />}
-              {delta > 0 ? `+${delta}` : delta} ball
+              {delta > 0 ? `+${delta}` : delta} {t("health.points")}
             </span>
           </div>
         </>

@@ -136,6 +136,14 @@ const DashboardCharts = () => {
 
   return (
     <div className="space-y-6">
+      {loadError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-foreground">
+          <span>{t("chart.loadError")}</span>
+          <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="font-semibold text-primary underline underline-offset-4">
+            {t("chart.retry")}
+          </button>
+        </div>
+      )}
       {/* Row 1: 3D Area Chart + 3D Pie Chart */}
       <div className="grid md:grid-cols-2 gap-6">
         {/* Monthly 3D Area Chart */}
@@ -153,10 +161,12 @@ const DashboardCharts = () => {
                {t("chart.total")} {totalMonthly}
             </span>
           </div>
-          {monthlyData.length > 0 ? (
+          {loading ? (
+            <div className="h-60 flex items-center justify-center text-muted-foreground text-sm">{t("general.loading")}</div>
+          ) : monthlyData.length > 0 ? (
             <Area3D series={areaSeries} labels={areaLabels} />
           ) : (
-             <div className="h-60 flex items-center justify-center text-muted-foreground text-sm">{t("chart.empty")}</div>
+            <div className="h-60 flex items-center justify-center text-muted-foreground text-sm">{t("chart.empty")}</div>
           )}
         </motion.div>
 
@@ -175,10 +185,12 @@ const DashboardCharts = () => {
                {t("chart.total")} {totalDiseases}
             </span>
           </div>
-          {diseaseData.length > 0 ? (
+          {loading ? (
+            <div className="h-60 flex items-center justify-center text-muted-foreground text-sm">{t("general.loading")}</div>
+          ) : diseaseData.length > 0 ? (
             <Pie3D data={pieData} />
           ) : (
-             <div className="h-60 flex items-center justify-center text-muted-foreground text-sm">{t("chart.noDiagnoses")}</div>
+            <div className="h-60 flex items-center justify-center text-muted-foreground text-sm">{t("chart.noDiagnoses")}</div>
           )}
         </motion.div>
       </div>

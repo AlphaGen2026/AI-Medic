@@ -7,7 +7,7 @@ import DraggableScene from "@/components/three/DraggableScene";
 
 export type SectionKey =
   | "dashboard" | "radiologist" | "advisor" | "patients" | "admin" | "chat" | "aichat"
-  | "voiceai" | "profile" | "doctors" | "appointments" | "prescriptions" | "dailyroutine" | "map";
+  | "voiceai" | "profile" | "doctors" | "hospitals" | "appointments" | "prescriptions" | "dailyroutine" | "map";
 
 const sceneToken = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--scene-${name}`).trim();
 const C = new Proxy({
@@ -247,32 +247,185 @@ function Scan({ reducedMotion }: SceneProps) {
   );
 }
 
-// A clinical volumetric study: layered glass slices, a moving acquisition plane,
-// and a finely machined frame. This is illustration, not the patient's scan.
-function VolumetricStudy({ reducedMotion }: SceneProps) {
-  const sweep = useRef<THREE.Group>(null);
+// Abstract diagnostic acquisition field: layered glass, a machined aperture
+// and a restrained scanning plane. It never represents a patient's real scan.
+function RadiologyField({ reducedMotion }: SceneProps) {
+  const scanPlane = useRef<THREE.Group>(null);
+  const core = useRef<THREE.Mesh>(null);
+
   useFrame(({ clock }) => {
-    if (sweep.current && !reducedMotion) sweep.current.position.z = Math.sin(clock.elapsedTime * 0.55) * 0.48;
+    if (reducedMotion) return;
+    const time = clock.elapsedTime;
+    if (scanPlane.current) scanPlane.current.position.y = Math.sin(time * 0.62) * 0.76;
+    if (core.current) {
+      core.current.rotation.y = time * 0.16;
+      core.current.rotation.x = 0.22 + Math.sin(time * 0.3) * 0.08;
+    }
   });
-  return <group rotation={[0.06, 0.32, 0]} scale={0.9}>
-    <RoundedBox args={[2.12, 2.62, 0.16]} radius={0.16} smoothness={6} position={[0, 0, -0.62]} castShadow><Material color={C.graphite} metal /></RoundedBox>
-    <RoundedBox args={[1.86, 2.36, 0.03]} radius={0.08} smoothness={5} position={[0, 0, -0.52]}><Material color={C.navy} /></RoundedBox>
-    {[-0.35, -0.12, 0.12, 0.35].map((z, i) => <group key={z} position={[0, 0, z]}>
-      <RoundedBox args={[1.64, 2.14, 0.025]} radius={0.09} smoothness={4}><Material color={C.ice} glass opacity={0.1} /></RoundedBox>
-      <Line points={[[-0.72, -0.92, 0], [-0.72, 0.92, 0], [0.72, 0.92, 0], [0.72, -0.92, 0]]} color={C.steel} lineWidth={0.6} transparent opacity={0.35} />
-      {[-1, 1].map(side => <mesh key={side} position={[side * 0.32, 0.08, 0.035]} scale={[0.65, 1.08 - i * 0.055, 0.22]}><sphereGeometry args={[0.49, 32, 32]} /><Material color={C.ice} opacity={0.18 + i * 0.06} /></mesh>)}
-    </group>)}
-    <group position={[0, 0.06, 0]} scale={0.75}><Lung side={-1} /><Lung side={1} /></group>
-    <group ref={sweep}>
-      <RoundedBox args={[1.76, 2.25, 0.012]} radius={0.08} smoothness={4}><Material color={C.mint} glass opacity={0.1} /></RoundedBox>
-      <Line points={[[-0.83, -1.07, 0.02], [-0.83, 1.07, 0.02], [0.83, 1.07, 0.02], [0.83, -1.07, 0.02], [-0.83, -1.07, 0.02]]} color={C.mint} lineWidth={1.4} transparent opacity={0.65} />
+
+  return (
+    <group rotation={[0.04, -0.18, 0]} scale={0.92}>
+      <mesh position={[0, 0, -0.32]} castShadow>
+        <torusGeometry args={[1.24, 0.18, 24, 96]} />
+        <Material color={C.graphite} metal />
+      </mesh>
+      <mesh position={[0, 0, -0.12]}>
+        <torusGeometry args={[1.09, 0.035, 12, 96]} />
+        <Material color={C.ice} metal />
+      </mesh>
+      <mesh position={[0, 0, -0.08]}>
+        <torusGeometry args={[1.01, 0.012, 8, 96]} />
+        <Material color={C.mint} glow={0.2} />
+      </mesh>
+
+      {Array.from({ length: 7 }, (_, index) => {
+        const z = -0.4 + index * 0.14;
+        const scale = 0.72 + Math.sin((index / 6) * Math.PI) * 0.16;
+        return (
+          <group key={index} position={[0, 0, z]} scale={scale}>
+            <mesh>
+              <circleGeometry args={[0.88, 64]} />
+              <Material color={index % 2 ? C.cyan : C.ice} glass opacity={0.08} />
+            </mesh>
+            <mesh position={[0, 0, 0.008]}>
+              <ringGeometry args={[0.78, 0.8, 64]} />
+              <Material color={C.steel} opacity={0.32} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      <mesh ref={core} position={[0, 0, 0.28]}>
+        <icosahedronGeometry args={[0.43, 3]} />
+        <Material color={C.cyan} glass opacity={0.58} />
+      </mesh>
+      <mesh position={[0.26, -0.12, 0.54]} scale={[0.6, 0.82, 0.45]}>
+        <sphereGeometry args={[0.2, 28, 28]} />
+        <Material color={C.tissue} opacity={0.7} />
+      </mesh>
+
+      <group ref={scanPlane}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.93, 0.015, 8, 80]} />
+          <Material color={C.mint} glow={0.25} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.9, 64]} />
+          <meshBasicMaterial color={C.mint} transparent opacity={0.055} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      </group>
+
+      {Array.from({ length: 32 }, (_, index) => {
+        const angle = (index / 32) * Math.PI * 2;
+        return (
+          <RoundedBox
+            key={index}
+            args={[index % 4 === 0 ? 0.025 : 0.014, index % 4 === 0 ? 0.12 : 0.065, 0.025]}
+            radius={0.006}
+            smoothness={2}
+            position={[Math.sin(angle) * 1.24, Math.cos(angle) * 1.24, -0.1]}
+            rotation={[0, 0, -angle]}
+          >
+            <Material color={index % 4 === 0 ? C.ice : C.steel} metal />
+          </RoundedBox>
+        );
+      })}
+      <RoundedBox args={[1.25, 0.13, 0.7]} radius={0.06} smoothness={4} position={[0, -1.43, -0.24]} castShadow>
+        <Material color={C.steel} metal />
+      </RoundedBox>
     </group>
-    {[-0.92, 0.92].map(x => <group key={x} position={[x, 0, -0.39]}>
-      {Array.from({ length: 17 }, (_, i) => <mesh key={i} position={[0, -0.95 + i * 0.12, 0]}><boxGeometry args={[i % 4 === 0 ? 0.09 : 0.045, 0.012, 0.025]} /><Material color={C.steel} metal /></mesh>)}
-    </group>)}
-    <RoundedBox args={[1.4, 0.12, 0.86]} radius={0.05} smoothness={4} position={[0, -1.48, -0.22]} castShadow><Material color={C.steel} metal /></RoundedBox>
-    <RoundedBox args={[0.25, 0.25, 0.16]} radius={0.04} smoothness={4} position={[0, -1.32, -0.45]}><Material color={C.graphite} metal /></RoundedBox>
-  </group>;
+  );
+}
+
+// A three-dimensional daily rhythm: time markers, intersecting orbital paths
+// and slow-moving cues replace the previous flat clock illustration.
+function RoutineOrbit({ reducedMotion }: SceneProps) {
+  const orbit = useRef<THREE.Group>(null);
+  const markers = useRef<THREE.Group>(null);
+  const crystal = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    if (reducedMotion) return;
+    const time = clock.elapsedTime;
+    if (orbit.current) {
+      orbit.current.rotation.y = time * 0.13;
+      orbit.current.rotation.z = Math.sin(time * 0.2) * 0.16;
+    }
+    if (markers.current) markers.current.rotation.z = -time * 0.1;
+    if (crystal.current) {
+      crystal.current.rotation.y = time * 0.2;
+      const pulse = 1 + Math.sin(time * 0.85) * 0.025;
+      crystal.current.scale.setScalar(pulse);
+    }
+  });
+
+  return (
+    <group rotation={[0.12, -0.18, -0.04]} scale={0.94}>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -1.26, 0]}>
+        <cylinderGeometry args={[1.14, 1.22, 0.12, 64]} />
+        <Material color={C.graphite} metal />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.19, 0]}>
+        <ringGeometry args={[0.75, 1.08, 64]} />
+        <Material color={C.teal} metal opacity={0.4} />
+      </mesh>
+
+      {Array.from({ length: 24 }, (_, index) => {
+        const angle = (index / 24) * Math.PI * 2;
+        return (
+          <RoundedBox
+            key={index}
+            args={[0.035, index % 6 === 0 ? 0.2 : 0.1, 0.035]}
+            radius={0.012}
+            smoothness={3}
+            position={[Math.sin(angle) * 1.12, Math.cos(angle) * 1.12, 0]}
+            rotation={[0, 0, -angle]}
+          >
+            <Material color={index % 6 === 0 ? C.mint : C.steel} metal={index % 6 !== 0} />
+          </RoundedBox>
+        );
+      })}
+      <mesh>
+        <torusGeometry args={[1.12, 0.018, 8, 96]} />
+        <Material color={C.steel} metal opacity={0.55} />
+      </mesh>
+
+      <group ref={orbit}>
+        <mesh rotation={[0.72, 0.2, 0.25]}>
+          <torusGeometry args={[0.86, 0.022, 10, 96]} />
+          <Material color={C.cyan} metal />
+        </mesh>
+        <mesh rotation={[-0.48, 0.85, -0.28]}>
+          <torusGeometry args={[0.72, 0.016, 8, 96]} />
+          <Material color={C.mint} metal />
+        </mesh>
+        <mesh rotation={[1.1, -0.35, 0.6]}>
+          <torusGeometry args={[0.58, 0.012, 8, 96]} />
+          <Material color={C.ice} metal opacity={0.7} />
+        </mesh>
+      </group>
+
+      <mesh ref={crystal}>
+        <icosahedronGeometry args={[0.43, 3]} />
+        <Material color={C.teal} glass opacity={0.82} />
+      </mesh>
+      <mesh scale={0.58}>
+        <icosahedronGeometry args={[0.43, 2]} />
+        <Material color={C.ice} metal />
+      </mesh>
+
+      <group ref={markers}>
+        {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((angle, index) => (
+          <group key={angle} position={[Math.cos(angle) * 1.12, Math.sin(angle) * 1.12, 0.08]}>
+            <mesh>
+              <sphereGeometry args={[index % 2 === 0 ? 0.105 : 0.075, 24, 24]} />
+              <Material color={index === 0 ? C.amber : index === 2 ? C.ice : C.mint} metal={index % 2 === 1} glow={index === 0 ? 0.12 : 0} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+    </group>
+  );
 }
 
 function Brain({ reducedMotion }: SceneProps) {
@@ -527,29 +680,6 @@ function LocationMarker() {
   return <mesh geometry={geometry} castShadow><Material color={C.red} metal /></mesh>;
 }
 
-function Circadian({ reducedMotion }: SceneProps) {
-  const marker = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (marker.current && !reducedMotion) marker.current.rotation.z = -clock.elapsedTime * 0.16;
-  });
-  return (
-    <group rotation={[0.1, 0, 0]}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[1.25, 1.25, 0.16, 64]} /><Material color={C.graphite} metal /></mesh>
-      <mesh position={[0, 0, 0.1]}><circleGeometry args={[1.08, 64]} /><Material color={C.navy} /></mesh>
-      <mesh position={[0, 0, 0.12]}><ringGeometry args={[0.78, 1.01, 64, 1, 0, Math.PI]} /><Material color={C.cyan} metal /></mesh>
-      <mesh position={[0, 0, 0.13]} rotation={[0, 0, Math.PI]}><ringGeometry args={[0.78, 1.01, 64, 1, 0, Math.PI]} /><Material color={C.steel} metal /></mesh>
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        return <RoundedBox key={i} args={[0.035, i % 3 === 0 ? 0.17 : 0.09, 0.025]} radius={0.01} smoothness={2} position={[Math.sin(a) * 0.63, Math.cos(a) * 0.63, 0.16]} rotation={[0, 0, -a]}><Material color={C.ice} /></RoundedBox>;
-      })}
-      <group ref={marker} position={[0, 0, 0.22]}>
-        <mesh position={[0, 0.78, 0]}><sphereGeometry args={[0.12, 24, 24]} /><Material color={C.mint} glow={0.15} /></mesh>
-      </group>
-      <mesh position={[0, 0, 0.2]}><circleGeometry args={[0.18, 32]} /><Material color={C.ice} metal /></mesh>
-    </group>
-  );
-}
-
 function Shield() {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -637,17 +767,18 @@ function PrescriptionStudy({ reducedMotion }: SceneProps) {
 type SceneProps = { reducedMotion: boolean };
 const MAP: Record<SectionKey, (props: SceneProps) => JSX.Element> = {
   dashboard: Bars,
-  radiologist: VolumetricStudy,
+  radiologist: RadiologyField,
   advisor: Brain,
   chat: Bubbles,
   aichat: Chip,
   voiceai: Wave,
   doctors: Stethoscope,
+  hospitals: Pin,
   appointments: Calendar,
   prescriptions: PrescriptionStudy,
   patients: People,
   map: Pin,
-  dailyroutine: Circadian,
+  dailyroutine: RoutineOrbit,
   admin: Shield,
   profile: ClinicalIdentity,
 };

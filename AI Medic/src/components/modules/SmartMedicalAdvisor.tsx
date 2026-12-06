@@ -247,7 +247,9 @@ const SmartMedicalAdvisor = () => {
           </div>
         </div>
 
-        <AnimatePresence>
+        <div className="space-y-4 lg:col-start-2">
+          <HealthTrendChart refreshKey={healthKey} />
+          <AnimatePresence>
           {diagnosis && (
             <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
               {/* 3D Result Gauge */}
@@ -300,7 +302,8 @@ const SmartMedicalAdvisor = () => {
               <MedicalDisclaimer type="medication" />
             </motion.div>
           )}
-        </AnimatePresence>
+          </AnimatePresence>
+        </div>
       </div>
     </motion.div>
   );

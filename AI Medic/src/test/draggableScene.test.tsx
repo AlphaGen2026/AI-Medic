@@ -46,6 +46,17 @@ describe("DraggableScene", () => {
     expect(moving.style.transform).toBe("translate3d(40px, 25px, 0)");
   });
 
+  it("removes the drag handle when the scene is static", () => {
+    const { container } = render(
+      <DraggableScene draggable={false}>
+        <div>3D</div>
+      </DraggableScene>,
+    );
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(container.querySelector("[data-draggable-scene]")).toHaveAttribute("data-scene-static", "true");
+  });
+
   it("returns the scene to its original position on double click", () => {
     const { handle, scene, moving } = renderScene();
 

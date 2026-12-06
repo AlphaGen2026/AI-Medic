@@ -13,7 +13,7 @@ import NotificationBell from "@/components/notifications/NotificationBell";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 import logo from "@/assets/logo.png";
 
-type Tab = "dashboard" | "radiologist" | "advisor" | "patients" | "admin" | "chat" | "aichat" | "voiceai" | "profile" | "doctors" | "appointments" | "prescriptions" | "dailyroutine" | "map";
+type Tab = "dashboard" | "radiologist" | "advisor" | "patients" | "admin" | "chat" | "aichat" | "voiceai" | "profile" | "doctors" | "hospitals" | "appointments" | "prescriptions" | "dailyroutine" | "map";
 
 interface DashboardLayoutProps {
   activeTab: Tab;
@@ -39,6 +39,7 @@ const DashboardLayout = ({ activeTab, onTabChange, children, onSignOut, userName
     { id: "chat", labelKey: "nav.chat", icon: <MessageCircle size={20} />, roles: ["admin", "doctor", "patient", "user"] },
     { id: "aichat", labelKey: "nav.aichat", icon: <BotMessageSquare size={20} />, roles: ["admin", "doctor", "patient", "user"] },
     { id: "doctors", labelKey: "nav.doctors", icon: <Stethoscope size={20} />, roles: ["admin", "user", "patient"] },
+    { id: "hospitals", labelKey: "nav.hospitals", icon: <Building2 size={20} />, roles: ["admin", "doctor", "user", "patient"] },
     { id: "appointments", labelKey: "nav.appointments", icon: <CalendarClock size={20} />, roles: ["admin", "doctor", "user", "patient"] },
     { id: "prescriptions", labelKey: "nav.prescriptions", icon: <Pill size={20} />, roles: ["admin", "doctor", "user", "patient"] },
     { id: "patients", labelKey: "nav.patients", icon: <Users size={20} />, roles: ["admin", "doctor"] },
@@ -101,7 +102,7 @@ const DashboardLayout = ({ activeTab, onTabChange, children, onSignOut, userName
       <aside className="hidden lg:flex w-72 flex-col border-r border-border bg-card fixed h-screen shadow-elevated">
         <div className="p-6 pb-4">
           <div className="flex items-center gap-3 mb-6">
-             <motion.img whileHover={{ scale: 1.05 }} src={logo} alt="AI Medic" className="w-10 h-10 object-contain" />
+             <img src={logo} alt="AI Medic" className="brand-logo w-10 h-10 object-contain" />
             <div>
               <h1 className="text-lg font-display font-bold text-foreground">AI Medic</h1>
                <p className="text-xs text-muted-foreground">{t("brand.tagline")}</p>
@@ -217,7 +218,7 @@ const DashboardLayout = ({ activeTab, onTabChange, children, onSignOut, userName
             className="flex items-center gap-2 min-w-0 shrink"
             aria-label="AI Medic"
           >
-            <img src={logo} alt="AI Medic" className="w-8 h-8 object-contain shrink-0" />
+            <img src={logo} alt="AI Medic" className="brand-logo w-8 h-8 object-contain shrink-0" />
             <span className="font-display font-bold text-foreground text-[clamp(0.9rem,4vw,1.05rem)] truncate">AI Medic</span>
           </button>
 

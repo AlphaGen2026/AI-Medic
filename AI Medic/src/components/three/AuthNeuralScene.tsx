@@ -270,7 +270,7 @@ const AuthNeuralScene = () => {
   const night = theme === "dark";
 
   return (
-    <DraggableScene className="absolute inset-0" ready={ready}>
+    <DraggableScene className="absolute inset-0" ready={ready} draggable={false}>
       <Canvas
         aria-hidden="true"
         dpr={[1, 1.5]}

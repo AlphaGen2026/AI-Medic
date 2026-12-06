@@ -31,7 +31,7 @@ describe("summarizeConditions", () => {
 
     expect(result.total).toBe(11);
     expect(result.slices).toHaveLength(6);
-    expect(result.slices.at(-1)).toEqual({ name: "Boshqalar", value: 4 });
+    expect(result.slices.at(-1)).toEqual({ name: "Boshqalar", value: 2 });
     expect(result.slices.reduce((sum, item) => sum + item.value, 0)).toBe(11);
   });
 

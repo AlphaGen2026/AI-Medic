@@ -80,6 +80,7 @@ const NAV_TARGETS: { target: string; words: string[] }[] = [
   { target: "appointments", words: ["qabul", "qabullar", "приём", "прием", "записи", "appointment", "appointments"] },
   { target: "prescriptions", words: ["retsept", "рецепт", "prescription"] },
   { target: "doctors", words: ["shifokor", "doktorlar", "врачи", "doctors"] },
+  { target: "hospitals", words: ["shifoxona", "shifoxonalar", "больница", "больницы", "hospital", "hospitals"] },
   { target: "radiologist", words: ["radiolog", "рентген", "radiologist", "skan", "скан"] },
   { target: "advisor", words: ["maslahat", "assistant", "советник", "ассистент"] },
   { target: "chat", words: ["chat", "suhbat", "чат"] },
